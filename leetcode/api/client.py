@@ -51,6 +51,7 @@ class Client:
             question(titleSlug: $titleSlug) {
                 questionId
                 title
+                titleSlug
                 content
                 difficulty
                 topicTags {

@@ -132,6 +132,7 @@ class LeetCode:
         problem_data = {
             "id": question["questionId"],
             "title": question["title"],
+            "slug": question["titleSlug"],
             "content": question["content"],
             "difficulty": question["difficulty"],
             "topics": (

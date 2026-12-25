@@ -6,6 +6,7 @@ class Problem:
         self,
         id: int,
         title: str,
+        slug: str,
         content: str,
         difficulty: str,
         topics: List[str],
@@ -15,15 +16,15 @@ class Problem:
     ):
         self.id = id
         self.title = title
+        # LeetCode's own slug. The title cannot give it: "Pow(x, n)" is powx-n.
+        self.slug = slug
+        self.link = f"https://leetcode.com/problems/{slug}/"
         self.content = content
         self.difficulty = difficulty
         self.topics = topics
         self.companies = companies
         self.hints = hints
         self.solution = solution
-
-        self.slug = title.lower().replace(" ", "-")
-        self.link = f"https://leetcode.com/problems/{self.slug}/"
 
     def to_dict(self):
         return {
