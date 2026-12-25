@@ -180,3 +180,19 @@ def test_a_later_run_adds_a_group_leetcode_has_started_to_list(leetcode, databas
         ("super-egg-drop", "With Dynamic Programming"),
         ("valid-perfect-square", "Math"),
     ]
+
+
+def test_a_plan_that_opens_with_a_locked_group_is_saved(leetcode, database, capsys):
+    """
+    A locked group came last in every plan seen, so this order is made up. The first
+    group's size sets the number of threads, and a pool of no threads is refused.
+    """
+    leetcode.study_plan = {
+        **STUDY_PLAN,
+        "planSubGroups": STUDY_PLAN["planSubGroups"][::-1],
+    }
+
+    run_scraper("binary-search")
+
+    assert len(linked_problems(database)) == 3
+    assert "- With Dynamic Programming (2)" in capsys.readouterr().out

@@ -256,9 +256,13 @@ class LeetCode:
         # number_of_available_cores = 1 # for testing
         print(f"No. of available threads: {number_of_available_cores}")
 
-        max_threads = min(
-            number_of_available_cores,
-            len(study_plan_data["planSubGroups"][0]["questions"]),
+        # A locked group lists no problems, and a pool of no threads is refused.
+        max_threads = max(
+            1,
+            min(
+                number_of_available_cores,
+                len(study_plan_data["planSubGroups"][0]["questions"]),
+            ),
         )
         print(
             f"Using {max_threads} threads to fetch problems for study plan {plan_slug}"
@@ -386,7 +390,7 @@ class LeetCode:
                     f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
                 )
                 # One group, because the first group's size sets the number of threads
-                # and a group with nothing missing would ask for none.
+                # and a group with nothing missing would leave only one.
                 problems_to_fetch = {"planSubGroups": [{"questions": missing_problems}]}
 
             self._fetch_and_store_problems_for_study_plan(
