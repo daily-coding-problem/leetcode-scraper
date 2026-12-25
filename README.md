@@ -121,13 +121,13 @@ The options for `--timeframe` are: `30d`, `3m`, or `6m`.
 
 ## Running Tests
 
-Run the tests with Bellows, the local checker, from the project root:
+Run the tests with [Bellows](https://github.com/cinderwood-labs/bellows), the local checker, from the project root:
 
 ```sh
 bellows verify --repository daily-coding-problem/leetcode-scraper --base origin/main --profile local --submodules recursive
 ```
 
-The `local` profile in `.bellows.yml` installs Poetry 1.8.5 with uv's managed Python 3.9, then runs `pytest`. The tests use mocks, so no database is needed. Bellows needs `bellows`, Flox and uv on your machine, and `origin/main` in your clone. It checks the committed changes on your current branch, so commit first. It does not publish a status.
+The `local` profile in `.bellows.yml` installs Poetry 1.8.5 with uv's managed Python 3.9, then runs `pytest`. The tests use mocks, so no database is needed. Bellows needs [Bellows](https://github.com/cinderwood-labs/bellows) and Flox on your machine, and `origin/main` in your clone. It checks the committed changes on your current branch, so commit first. It does not publish a status.
 
 The hosted check this replaces ran on every push and pull request to `main`, on GitHub's Ubuntu runners, and showed its result beside the pull request. Bellows does not do any of these: it runs only when you run it, on your own machine, and reports nothing to GitHub.
 
