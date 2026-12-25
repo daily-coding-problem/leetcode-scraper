@@ -13,7 +13,7 @@ requests = "^2.32.3"
 pyfiglet = "^1.0.2"
 toml = "^0.10.2"
 pyyaml = "^6.0.1"
-psycopg2 = "^2.9.9"
+psycopg2-binary = "^2.9.9"
 chatgpt = {path = "./lib/chatgpt-scraper-lib", develop = true}
 
 [tool.poetry.group.dev.dependencies]
