@@ -185,7 +185,7 @@ class Client:
         Fetch the top N most recently asked questions for a specific company within a given timeframe.
 
         :param company_slug: The slug of the company (e.g., 'microsoft').
-        :param timeframe: The timeframe for questions (e.g., 'last-30-days', 'three-months', 'six-months').
+        :param timeframe: The timeframe for questions (e.g., 'thirty-days', 'three-months', 'six-months').
         :param difficulties: The list of difficulties to filter the questions (default is ['EASY', 'MEDIUM']).
         :param top_n: The number of top questions to retrieve (default is 50).
         :return: A dictionary containing the list of questions.

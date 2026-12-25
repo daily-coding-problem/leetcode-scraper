@@ -41,7 +41,7 @@ def _fetch_with_retries(fetch_func, max_retries=5, delay=2, backoff=2):
 
 def convert_time_frame_to_str(timeframe: str, format_type: str = "default") -> str:
     """
-    Convert 30d, 3m, 6m to 'last-30-days', 'three-months', 'six-months'
+    Convert 30d, 3m, 6m to 'thirty-days', 'three-months', 'six-months'
 
     :param timeframe: The timeframe to convert.
     :param format_type: The format of the timeframe string.
@@ -50,8 +50,10 @@ def convert_time_frame_to_str(timeframe: str, format_type: str = "default") -> s
     # Mapping of timeframe abbreviations to their respective string representations
     timeframes_pretty = {"30d": "30 days", "3m": "3 months", "6m": "6 months"}
 
+    # LeetCode answers a name it does not know with an empty list and no error,
+    # so a wrong value here looks like a company without questions.
     timeframes_default = {
-        "30d": "last-30-days",
+        "30d": "thirty-days",
         "3m": "three-months",
         "6m": "six-months",
     }
@@ -207,7 +209,6 @@ class LeetCode:
 
         company_problems = []
 
-        # convert 30d, 3m, 6m to 'last-30-days', 'three-months', 'six-months'
         timeframe = convert_time_frame_to_str(timeframe)
 
         questions = _fetch_with_retries(
