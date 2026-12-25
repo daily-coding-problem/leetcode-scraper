@@ -14,8 +14,6 @@ USER root
 RUN apt-get update && \
     apt-get install -y \
         postgresql-client \
-        postgresql-server-dev-all \
-        build-essential \
         curl && \
     apt-get clean && \
     rm -rf /var/lib/apt/lists/*
@@ -24,7 +22,7 @@ RUN apt-get update && \
 USER user
 
 # Install poetry
-RUN curl -sSL https://install.python-poetry.org | python3 -
+RUN curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5
 
 # Set up poetry environment variables
 ENV PATH="/home/user/.local/bin:${PATH}"
