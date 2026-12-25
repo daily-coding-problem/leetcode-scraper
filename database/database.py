@@ -280,23 +280,6 @@ class Database:
         except Exception:
             return False
 
-    def does_company_exist(self, company: str) -> bool:
-        """
-        Check if a company exists in the database.
-        :param company: The name of the company.
-        :return: True if the company exists, False otherwise.
-        """
-        sql = """
-        SELECT EXISTS(SELECT 1 FROM leetcode.companies WHERE name = %(company)s);
-        """
-        self.cursor.execute(sql, {"company": company})
-
-        try:
-            result = self.cursor.fetchone()
-            return result[0]
-        except Exception:
-            return False
-
     def get_problem_count_by_study_plan(self, slug: str) -> int:
         """
         Get the number of problems in a study plan.
@@ -336,25 +319,6 @@ class Database:
             return 0
 
         return result[0]
-
-    def get_problems_by_company(self, company: str) -> list[Problem]:
-        """
-        Get a list of problems by a specific company.
-        :param company: The name of the company.
-        :return: A list of Problem objects.
-        """
-        sql = """
-        SELECT p.id, p.title, p.slug, p.content, p.difficulty, p.topics, p.companies, p.hints
-        FROM leetcode.problems p
-        WHERE %(company)s = ANY(p.companies);
-        """
-        self.cursor.execute(sql, {"company": company})
-        results = self.cursor.fetchall()
-
-        if results is None:
-            return []
-
-        return [_create_problem_from_result(result) for result in results]
 
     def update_problem_solution(self, problem_id: int, solution: str) -> bool:
         """
