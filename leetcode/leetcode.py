@@ -193,20 +193,12 @@ class LeetCode:
 
         :param company: The company tag.
         :param timeframe: The timeframe for questions (e.g., '30d', '3m', '6m').
-        :return: A dictionary of fetched Problem objects with the company tag as the key.
+        :return: The fetched Problem objects, in the order LeetCode lists them.
         """
         with self.companies_lock:
             if company in self.companies:
                 print(f"Company {company} problems already fetched")
                 return self.companies[company]
-
-        with self.database_lock:
-            if self.database.does_company_exist(company):
-                company_problems = self.database.get_problems_by_company(company)
-                print(f"Company {company} problems already fetched")
-                with self.companies_lock:
-                    self.companies[company] = company_problems
-                return company_problems
 
         company_problems = []
 
@@ -224,7 +216,7 @@ class LeetCode:
         for question in questions:
             slug = question["titleSlug"]
             problem = self.get_problem(slug) or self.fetch_and_store_problem(slug)
-            company_problems[slug].append(problem)
+            company_problems.append(problem)
 
         with self.companies_lock:
             self.companies[company] = company_problems

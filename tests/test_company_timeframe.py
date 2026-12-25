@@ -55,9 +55,7 @@ def requested_lists(monkeypatch):
 
 
 def test_30d_asks_leetcode_for_its_thirty_days_list(requested_lists):
-    cursor = MagicMock()
-    cursor.fetchone.return_value = [False]
-    database = Database(connection=MagicMock(), cursor=cursor)
+    database = Database(connection=MagicMock(), cursor=MagicMock())
     leetcode = LeetCode(Client(Configuration()), database)
 
     with pytest.raises(Exception, match="No problems found for the company"):
