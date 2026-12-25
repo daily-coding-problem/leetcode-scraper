@@ -14,7 +14,7 @@
   <a href="leetcode/api/client.py"><img src="https://img.shields.io/badge/GraphQL-LeetCode%20data-DDD7F4?style=flat-square&labelColor=211B42&logo=graphql&logoColor=DDD7F4" alt="Reads LeetCode over GraphQL"></a>
   <a href="database/database.py"><img src="https://img.shields.io/badge/PostgreSQL-data-DDD7F4?style=flat-square&labelColor=211B42&logo=postgresql&logoColor=DDD7F4" alt="Data in PostgreSQL"></a>
   <a href="tests"><img src="https://img.shields.io/badge/pytest-tests-DDD7F4?style=flat-square&labelColor=211B42&logo=pytest&logoColor=DDD7F4" alt="Tested with pytest"></a>
-  <a href=".pre-commit-config.yaml"><img src="https://img.shields.io/badge/Black-format-DDD7F4?style=flat-square&labelColor=211B42" alt="Formatted with Black"></a>
+  <a href=".pre-commit-config.yaml"><img src="https://img.shields.io/badge/Black-pre--commit-DDD7F4?style=flat-square&labelColor=211B42" alt="Black runs as a pre-commit hook"></a>
   <a href="Dockerfile"><img src="https://img.shields.io/badge/Docker-run-DDD7F4?style=flat-square&labelColor=211B42&logo=docker&logoColor=DDD7F4" alt="Runs in Docker"></a>
   <a href=".flox/env/manifest.toml"><img src="https://img.shields.io/badge/Flox-dev%20env-DDD7F4?style=flat-square&labelColor=211B42" alt="Developed and checked with Flox"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/PolyForm%20Shield%201.0.0-license-DDD7F4?style=flat-square&labelColor=211B42" alt="PolyForm Shield 1.0.0 license"></a>
