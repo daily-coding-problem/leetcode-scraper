@@ -1,4 +1,4 @@
-# LeetCode Scraper [![Python Tests](https://github.com/daily-coding-problem/leetcode-scraper/actions/workflows/python-pytests.yml/badge.svg)](https://github.com/daily-coding-problem/leetcode-scraper/actions/workflows/python-pytests.yml)
+# LeetCode Scraper
 [![License: PolyForm Shield 1.0.0](https://img.shields.io/badge/License-PolyForm%20Shield%201.0.0-blue.svg)](https://polyformproject.org/licenses/shield/1.0.0/)
 
 ![Docker](https://img.shields.io/badge/-Docker-2496ED?style=flat-square&logo=Docker&logoColor=white)
@@ -121,11 +121,15 @@ The options for `--timeframe` are: `30d`, `3m`, or `6m`.
 
 ## Running Tests
 
-Run the tests with the following command:
+Run the tests with Bellows, the local checker, from the project root:
 
 ```sh
-poetry run pytest
+bellows verify --repository daily-coding-problem/leetcode-scraper --base origin/main --profile local --submodules recursive
 ```
+
+The `local` profile in `.bellows.yml` installs Poetry 1.8.5 with uv's managed Python 3.9, then runs `pytest`. The tests use mocks, so no database is needed. Bellows needs `bellows`, Flox and uv on your machine, and `origin/main` in your clone. It checks the committed changes on your current branch, so commit first. It does not publish a status.
+
+The hosted check this replaces ran on every push and pull request to `main`, on GitHub's Ubuntu runners, and showed its result beside the pull request. Bellows does not do any of these: it runs only when you run it, on your own machine, and reports nothing to GitHub.
 
 ## License
 
