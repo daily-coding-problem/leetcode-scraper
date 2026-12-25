@@ -24,7 +24,7 @@ RUN apt-get update && \
 USER user
 
 # Install poetry
-RUN curl -sSL https://install.python-poetry.org | python3 -
+RUN curl -sSL https://install.python-poetry.org | python3 - --version 1.8.5
 
 # Set up poetry environment variables
 ENV PATH="/home/user/.local/bin:${PATH}"
