@@ -39,15 +39,17 @@ def _create_problem_from_result(result) -> Problem:
     """
     problem_id = int(result[0])
     title = result[1]
-    content = result[2]
-    difficulty = result[3]
-    topics = result[4] if result[4] else []
-    companies = result[5] if result[5] else []
-    hints = result[6] if result[6] else []
+    slug = result[2]
+    content = result[3]
+    difficulty = result[4]
+    topics = result[5] if result[5] else []
+    companies = result[6] if result[6] else []
+    hints = result[7] if result[7] else []
 
     return Problem(
         id=problem_id,
         title=title,
+        slug=slug,
         content=content,
         difficulty=difficulty,
         topics=topics,
@@ -183,7 +185,7 @@ class Database:
         :return: The Problem object with the given slug, or None if not found.
         """
         sql = """
-        SELECT id, title, content, difficulty, topics, companies, hints
+        SELECT id, title, slug, content, difficulty, topics, companies, hints
         FROM leetcode.problems
         WHERE slug = %(slug)s;
         """
@@ -227,7 +229,7 @@ class Database:
         :return: A list of Problem objects.
         """
         sql = """
-        SELECT p.id, p.title, p.content, p.difficulty, p.topics, p.companies, p.hints
+        SELECT p.id, p.title, p.slug, p.content, p.difficulty, p.topics, p.companies, p.hints
         FROM leetcode.problems p
         JOIN leetcode.study_plan_problems spp ON p.id = spp.problem_id
         JOIN leetcode.study_plans sp ON spp.study_plan_id = sp.id
@@ -342,7 +344,7 @@ class Database:
         :return: A list of Problem objects.
         """
         sql = """
-        SELECT p.id, p.question_id, p.title, p.slug, p.content, p.difficulty, p.topics, p.companies, p.hints, p.link
+        SELECT p.id, p.title, p.slug, p.content, p.difficulty, p.topics, p.companies, p.hints
         FROM leetcode.problems p
         WHERE %(company)s = ANY(p.companies);
         """
