@@ -138,7 +138,7 @@ if __name__ == "__main__":
         "--timeframe",
         type=str,
         default="6m",
-        help="The timeframe for questions (e.g., 'last-30-days', 'three-months', 'six-months')",
+        help="The timeframe for questions: '30d' (thirty-days), '3m' (three-months) or '6m' (six-months)",
     )
 
     args = parser.parse_args()
