@@ -11,5 +11,5 @@ profiles:
       install:
         argv: [env, POETRY_VIRTUALENVS_CREATE=true, POETRY_VIRTUALENVS_IN_PROJECT=true, uvx, --managed-python, --python, "3.9", poetry@1.8.5, install, --no-root]
       test:
-        argv: [.venv/bin/pytest]
+        argv: [.venv/bin/python, -m, pytest]
         needs: [install]
