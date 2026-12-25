@@ -2,7 +2,7 @@ import multiprocessing
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 from requests import HTTPError, RequestException
 
@@ -63,6 +63,22 @@ def convert_time_frame_to_str(timeframe: str, format_type: str = "default") -> s
 
     # Return the corresponding string or default to "six-months"
     return timeframes.get(timeframe, "six-months")
+
+
+def _get_locked_groups(study_plan_data: dict) -> List[Tuple[str, int]]:
+    """
+    Find the premium-only groups whose problems LeetCode did not list.
+
+    An account without Premium gets such a group's size with an empty list of problems.
+
+    :param study_plan_data: The raw study plan data fetched from LeetCode.
+    :return: The name of each group and the number of its problems that are not listed.
+    """
+    return [
+        (group["name"], group["questionNum"] - len(group["questions"]))
+        for group in study_plan_data["planSubGroups"]
+        if group.get("premiumOnly") and group["questionNum"] > len(group["questions"])
+    ]
 
 
 class LeetCode:
@@ -284,8 +300,9 @@ class LeetCode:
             return study_plan
 
         existing_slugs = set()
+        is_saved = self.database.does_study_plan_exist(plan_slug)
 
-        if self.database.does_study_plan_exist(plan_slug):
+        if is_saved:
             study_plan = self.database.get_study_plan_by_slug(plan_slug)
 
             if (
@@ -307,9 +324,6 @@ class LeetCode:
 
                 return study_plan
 
-            print(f"Study plan {study_plan.name} has incorrect number of problems")
-            print(f"Re-fetching the missing problems for study plan {study_plan.name}")
-
             existing_slugs = {
                 problem.slug
                 for problem in self.database.get_problems_by_study_plan_slug(plan_slug)
@@ -325,6 +339,8 @@ class LeetCode:
             name=study_plan_data["name"],
             slug=study_plan_data["slug"],
             description=study_plan_data["description"],
+            # Locked problems count too. With a smaller total the plan would pass for
+            # complete, and a later run with access to them would never look for them.
             expected_number_of_problems=study_plan_data["totalProblems"],
         )
 
@@ -358,20 +374,36 @@ class LeetCode:
             if question["titleSlug"] not in existing_slugs
         ]
 
-        problems_to_fetch = study_plan_data
-        if existing_slugs and missing_problems:
+        if is_saved and not missing_problems:
             print(
-                f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
+                f"Study plan {study_plan.name} already has every problem LeetCode lists"
             )
-            # One group, because the first group's size sets the number of threads
-            # and a group with nothing missing would ask for none.
-            problems_to_fetch = {"planSubGroups": [{"questions": missing_problems}]}
+        else:
+            problems_to_fetch = study_plan_data
+            if is_saved:
+                print(f"Study plan {study_plan.name} has incorrect number of problems")
+                print(
+                    f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
+                )
+                # One group, because the first group's size sets the number of threads
+                # and a group with nothing missing would ask for none.
+                problems_to_fetch = {"planSubGroups": [{"questions": missing_problems}]}
 
-        self._fetch_and_store_problems_for_study_plan(
-            study_plan_data=problems_to_fetch,
-            add_problem_to_study_plan=add_problem_to_study_plan,
-            plan_slug=plan_slug,
-        )
+            self._fetch_and_store_problems_for_study_plan(
+                study_plan_data=problems_to_fetch,
+                add_problem_to_study_plan=add_problem_to_study_plan,
+                plan_slug=plan_slug,
+            )
+
+        locked_groups = _get_locked_groups(study_plan_data)
+        if locked_groups:
+            locked = sum(count for _, count in locked_groups)
+            print(
+                f"{locked} of the {study_plan.expected_number_of_problems} problems in study plan"
+                f" {study_plan.name} are locked. LeetCode marks their groups premium-only:"
+            )
+            for name, count in locked_groups:
+                print(f"- {name} ({count})")
 
         # Store the study plan in the dictionary
         self.study_plans[plan_slug] = study_plan

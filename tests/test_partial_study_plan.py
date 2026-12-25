@@ -22,6 +22,7 @@ STUDY_PLAN = {
     "planSubGroups": [
         {
             "name": "Queue",
+            "premiumOnly": False,
             "questionNum": 2,
             "questions": [
                 {"titleSlug": "number-of-recent-calls"},
@@ -30,6 +31,7 @@ STUDY_PLAN = {
         },
         {
             "name": "Trie",
+            "premiumOnly": False,
             "questionNum": 2,
             "questions": [
                 {"titleSlug": "implement-trie-prefix-tree"},
@@ -101,7 +103,9 @@ QUESTIONS = {
 class LeetCodeStandIn:
     """Answer as leetcode.com/graphql, and drop the connection for one problem."""
 
-    def __init__(self):
+    def __init__(self, study_plan, questions):
+        self.study_plan = study_plan
+        self.questions = questions
         self.unreachable = None
         self.requested = []
 
@@ -109,13 +113,13 @@ class LeetCodeStandIn:
         variables = json.get("variables", {})
         if "slug" in variables:
             self.requested.append(variables["slug"])
-            data = {"studyPlanV2Detail": dict(STUDY_PLAN)}
+            data = {"studyPlanV2Detail": dict(self.study_plan)}
         elif "titleSlug" in variables:
             slug = variables["titleSlug"]
             if slug == self.unreachable:
                 raise requests.ConnectionError("Connection aborted.")
             self.requested.append(slug)
-            data = {"question": dict(QUESTIONS[slug])}
+            data = {"question": dict(self.questions[slug])}
         else:
             data = SIGNED_OUT_USER["data"]
         reply = MagicMock()
@@ -126,7 +130,7 @@ class LeetCodeStandIn:
 @pytest.fixture
 def leetcode(monkeypatch, database):
     """Stand in for LeetCode, after a run that lost the connection for one problem."""
-    stand_in = LeetCodeStandIn()
+    stand_in = LeetCodeStandIn(STUDY_PLAN, QUESTIONS)
     monkeypatch.setattr(requests, "post", stand_in.post)
     monkeypatch.setattr(main, "Database", lambda: database)
 
@@ -137,13 +141,13 @@ def leetcode(monkeypatch, database):
     return stand_in
 
 
-def run_scraper():
+def run_scraper(plan="leetcode-75"):
     main.main(
         Namespace(
             csrf_token="",
             leetcode_session="",
             problems=None,
-            plans=["leetcode-75"],
+            plans=[plan],
             company=None,
             timeframe="6m",
         )
