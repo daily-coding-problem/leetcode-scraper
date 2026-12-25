@@ -114,9 +114,16 @@ class LeetCode:
                 return problem
 
         with self.database_lock:
-            if self.database.does_problem_exist(slug):
-                problem = self.database.get_problem_by_slug(slug)
+            problem = (
+                self.database.get_problem_by_slug(slug)
+                if self.database.does_problem_exist(slug)
+                else None
+            )
 
+            # LeetCode leaves out the statement of a paid-only problem for an account
+            # without Premium. Such a problem is fetched again below, and the insert fills
+            # in its row.
+            if problem is not None and problem.content:
                 if problem.solution is None:
                     print(f"Fetching official solution for problem {slug}")
                     solution = _fetch_with_retries(lambda: self.client.get_official_solution(slug))
@@ -163,6 +170,9 @@ class LeetCode:
             ),
             "hints": question["hints"] if question["hints"] else [],
         }
+
+        if not question["content"]:
+            print(f"LeetCode sent no statement for problem {slug}")
 
         print(f"Fetching official solution for problem {slug}")
         solution = _fetch_with_retries(lambda: self.client.get_official_solution(slug))
@@ -291,6 +301,24 @@ class LeetCode:
                 except Exception as exc:
                     print(f"Error fetching problem {slug}: {exc}")
 
+    def _print_problems_without_statement(self, study_plan: StudyPlan) -> None:
+        """
+        Name the problems of a study plan that are saved without their statement.
+
+        :param study_plan: The study plan, already saved in the database.
+        """
+        problems = self.database.get_problems_by_study_plan_slug(study_plan.slug)
+        slugs = sorted(problem.slug for problem in problems if not problem.content)
+
+        if slugs:
+            print(
+                f"{len(slugs)} of the {len(problems)} problems saved for study plan"
+                f" {study_plan.name} have no statement. A run with a Premium account asks"
+                " LeetCode for it again:"
+            )
+            for slug in slugs:
+                print(f"- {slug}")
+
     def fetch_and_store_study_plan(self, plan_slug: str) -> StudyPlan:
         """
         Fetch a study plan from LeetCode by its slug and store it in the study plan dictionary.
@@ -304,10 +332,19 @@ class LeetCode:
             return study_plan
 
         existing_slugs = set()
+        slugs_without_statement = set()
         is_saved = self.database.does_study_plan_exist(plan_slug)
 
         if is_saved:
             study_plan = self.database.get_study_plan_by_slug(plan_slug)
+            saved_problems = self.database.get_problems_by_study_plan_slug(plan_slug)
+            existing_slugs = {problem.slug for problem in saved_problems}
+
+            # Any other account would get the same reply without a statement on every run.
+            if self.user.is_premium:
+                slugs_without_statement = {
+                    problem.slug for problem in saved_problems if not problem.content
+                }
 
             # A plan with no problems is never complete. Earlier versions saved a plan
             # that LeetCode locks completely as 0 of 0.
@@ -315,8 +352,10 @@ class LeetCode:
                 study_plan.number_of_problems
                 and study_plan.number_of_problems
                 == study_plan.expected_number_of_problems
+                and not slugs_without_statement
             ):
                 print(f"Study plan {study_plan.name} already fetched")
+                self._print_problems_without_statement(study_plan)
 
                 with self.study_plans_lock:
                     self.study_plans[plan_slug] = study_plan
@@ -329,11 +368,6 @@ class LeetCode:
                 )
 
                 return study_plan
-
-            existing_slugs = {
-                problem.slug
-                for problem in self.database.get_problems_by_study_plan_slug(plan_slug)
-            }
 
         # Fetch the study plan details
         study_plan_data = self.client.get_study_plan_details(plan_slug)
@@ -381,27 +415,48 @@ class LeetCode:
                             )
                         break
 
-        missing_problems = [
+        listed_problems = [
             question
             for category in study_plan_data["planSubGroups"]
             for question in category["questions"]
+        ]
+        missing_problems = [
+            question
+            for question in listed_problems
             if question["titleSlug"] not in existing_slugs
         ]
+        problems_without_statement = [
+            question
+            for question in listed_problems
+            if question["titleSlug"] in slugs_without_statement
+        ]
 
-        if is_saved and not missing_problems:
+        if is_saved and not missing_problems and not problems_without_statement:
             print(
                 f"Study plan {study_plan.name} already has every problem LeetCode lists"
             )
         else:
             problems_to_fetch = study_plan_data
             if is_saved:
-                print(f"Study plan {study_plan.name} has incorrect number of problems")
-                print(
-                    f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
-                )
+                if missing_problems:
+                    print(
+                        f"Study plan {study_plan.name} has incorrect number of problems"
+                    )
+                    print(
+                        f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
+                    )
+                if problems_without_statement:
+                    print(
+                        f"Fetching {len(problems_without_statement)} problems saved without their"
+                        f" statement for study plan {study_plan.name}"
+                    )
                 # One group, because the first group's size sets the number of threads
                 # and a group with nothing missing would leave only one.
-                problems_to_fetch = {"planSubGroups": [{"questions": missing_problems}]}
+                problems_to_fetch = {
+                    "planSubGroups": [
+                        {"questions": missing_problems + problems_without_statement}
+                    ]
+                }
 
             self._fetch_and_store_problems_for_study_plan(
                 study_plan_data=problems_to_fetch,
@@ -418,6 +473,8 @@ class LeetCode:
             )
             for name, count in locked_groups:
                 print(f"- {name} ({count})")
+
+        self._print_problems_without_statement(study_plan)
 
         # Store the study plan in the dictionary
         self.study_plans[plan_slug] = study_plan
