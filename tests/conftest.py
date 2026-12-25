@@ -41,7 +41,9 @@ class PostgresCursor(sqlite3.Cursor):
 
 @pytest.fixture
 def database():
-    connection = sqlite3.connect(":memory:")
+    # A study plan's problems are saved from worker threads, one at a time under the
+    # scraper's own lock. SQLite otherwise refuses any thread but the one that connected.
+    connection = sqlite3.connect(":memory:", check_same_thread=False)
     connection.execute("ATTACH ':memory:' AS leetcode")
     connection.executescript(TABLES)
     yield Database(connection=connection, cursor=connection.cursor(PostgresCursor))

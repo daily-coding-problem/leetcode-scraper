@@ -283,6 +283,8 @@ class LeetCode:
             print(f"Study plan {study_plan.name} already fetched")
             return study_plan
 
+        existing_slugs = set()
+
         if self.database.does_study_plan_exist(plan_slug):
             study_plan = self.database.get_study_plan_by_slug(plan_slug)
 
@@ -308,53 +310,10 @@ class LeetCode:
             print(f"Study plan {study_plan.name} has incorrect number of problems")
             print(f"Re-fetching the missing problems for study plan {study_plan.name}")
 
-            # Fetch the problems for this study plan from the database
-            problems = self.database.get_problems_by_study_plan_slug(study_plan.slug)
-
-            study_plan_data = self.client.get_study_plan_details(study_plan.slug)
-
-            problems_from_study_plan = [
-                question["titleSlug"]
-                for category in study_plan_data["planSubGroups"]
-                for question in category["questions"]
-            ]
-
-            # Extract slugs from the existing problems
-            existing_slugs = {problem.slug for problem in problems}
-
-            # Identify missing problems
-            missing_problems = [
-                slug for slug in problems_from_study_plan if slug not in existing_slugs
-            ]
-
-            # Fetch and store missing problems
-            if missing_problems:
-                print(
-                    f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
-                )
-
-                self._fetch_and_store_problems_for_study_plan(
-                    study_plan_data={
-                        "planSubGroups": [
-                            {
-                                "questions": [
-                                    {"titleSlug": slug} for slug in missing_problems
-                                ]
-                            }
-                        ]
-                    },
-                    add_problem_to_study_plan=study_plan.add_problem,
-                    plan_slug=plan_slug,
-                )
-
-                study_plan.number_of_problems = (
-                    self.database.get_problem_count_by_study_plan(study_plan.slug)
-                )
-                study_plan.number_of_categories = (
-                    self.database.get_category_count_by_study_plan(study_plan.slug)
-                )
-
-                return study_plan
+            existing_slugs = {
+                problem.slug
+                for problem in self.database.get_problems_by_study_plan_slug(plan_slug)
+            }
 
         # Fetch the study plan details
         study_plan_data = self.client.get_study_plan_details(plan_slug)
@@ -392,9 +351,24 @@ class LeetCode:
                             )
                         break
 
-        # Fetch and store all problems for the study plan
+        missing_problems = [
+            question
+            for category in study_plan_data["planSubGroups"]
+            for question in category["questions"]
+            if question["titleSlug"] not in existing_slugs
+        ]
+
+        problems_to_fetch = study_plan_data
+        if existing_slugs and missing_problems:
+            print(
+                f"Fetching {len(missing_problems)} missing problems for study plan {study_plan.name}"
+            )
+            # One group, because the first group's size sets the number of threads
+            # and a group with nothing missing would ask for none.
+            problems_to_fetch = {"planSubGroups": [{"questions": missing_problems}]}
+
         self._fetch_and_store_problems_for_study_plan(
-            study_plan_data=study_plan_data,
+            study_plan_data=problems_to_fetch,
             add_problem_to_study_plan=add_problem_to_study_plan,
             plan_slug=plan_slug,
         )
