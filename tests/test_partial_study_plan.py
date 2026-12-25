@@ -106,6 +106,7 @@ class LeetCodeStandIn:
     def __init__(self, study_plan, questions):
         self.study_plan = study_plan
         self.questions = questions
+        self.user = SIGNED_OUT_USER["data"]["userStatus"]
         self.unreachable = None
         self.requested = []
 
@@ -121,7 +122,7 @@ class LeetCodeStandIn:
             self.requested.append(slug)
             data = {"question": dict(self.questions[slug])}
         else:
-            data = SIGNED_OUT_USER["data"]
+            data = {"userStatus": self.user}
         reply = MagicMock()
         reply.json.return_value = {"data": data}
         return reply
@@ -141,13 +142,13 @@ def leetcode(monkeypatch, database):
     return stand_in
 
 
-def run_scraper(plan="leetcode-75"):
+def run_scraper(plan="leetcode-75", problems=None):
     main.main(
         Namespace(
             csrf_token="",
             leetcode_session="",
-            problems=None,
-            plans=[plan],
+            problems=problems,
+            plans=[plan] if plan else None,
             company=None,
             timeframe="6m",
         )
