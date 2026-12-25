@@ -1,12 +1,16 @@
 """
 Bug: a plan with premium-only groups never became complete for a signed-out user. Every
 later run went through all its saved problems again, and no run said what was locked.
+
+Bug: a plan that is premium-only as a whole was saved with a total of 0 and no problems.
+Every later run then took it for complete and never asked LeetCode for it again.
 """
 
 import pytest
 import requests
 
 import main
+from leetcode.study_plan import StudyPlan
 from tests.test_partial_study_plan import (
     LeetCodeStandIn,
     linked_problems,
@@ -38,6 +42,14 @@ STUDY_PLAN = {
         },
         LOCKED_GROUP,
     ],
+}
+# What it returned to the same caller for a plan that is premium-only as a whole.
+LOCKED_PLAN = {
+    "slug": "premium-algo-100",
+    "name": "Premium Algo 100",
+    "description": "Curated premium problems",
+    "premiumOnly": True,
+    "planSubGroups": [],
 }
 QUESTIONS = {
     "valid-perfect-square": {
@@ -196,3 +208,52 @@ def test_a_plan_that_opens_with_a_locked_group_is_saved(leetcode, database, caps
 
     assert len(linked_problems(database)) == 3
     assert "- With Dynamic Programming (2)" in capsys.readouterr().out
+
+
+def test_a_locked_plan_is_named_and_not_saved(leetcode, database, capsys):
+    leetcode.study_plan = LOCKED_PLAN
+
+    run_scraper("premium-algo-100")
+
+    assert "Study plan Premium Algo 100 is locked" in capsys.readouterr().out
+    assert not database.does_study_plan_exist("premium-algo-100")
+
+
+def test_a_later_run_asks_for_a_locked_plan_again(leetcode, capsys):
+    leetcode.study_plan = LOCKED_PLAN
+    run_scraper("premium-algo-100")
+    leetcode.requested.clear()
+    capsys.readouterr()
+
+    run_scraper("premium-algo-100")
+
+    assert leetcode.requested == ["premium-algo-100"]
+    assert "Study plan Premium Algo 100 is locked" in capsys.readouterr().out
+
+
+def test_a_plan_saved_empty_is_filled_once_leetcode_lists_it(leetcode, database):
+    """
+    The row is what earlier versions left for a locked plan. The reply that lists the plan
+    is made up: no reply to a Premium account was at hand, and its group is a real one
+    from another plan.
+    """
+    database.insert_study_plan(
+        StudyPlan(
+            name=LOCKED_PLAN["name"],
+            slug=LOCKED_PLAN["slug"],
+            description=LOCKED_PLAN["description"],
+            expected_number_of_problems=0,
+        )
+    )
+    leetcode.study_plan = {
+        **LOCKED_PLAN,
+        "planSubGroups": [STUDY_PLAN["planSubGroups"][0]],
+    }
+
+    run_scraper("premium-algo-100")
+
+    assert linked_problems(database) == [
+        ("arranging-coins", "Math"),
+        ("sqrtx", "Math"),
+        ("valid-perfect-square", "Math"),
+    ]

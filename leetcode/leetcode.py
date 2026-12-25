@@ -309,8 +309,10 @@ class LeetCode:
         if is_saved:
             study_plan = self.database.get_study_plan_by_slug(plan_slug)
 
+            # A plan with no problems is never complete. Earlier versions saved a plan
+            # that LeetCode locks completely as 0 of 0.
             if (
-                study_plan.number_of_problems is not None
+                study_plan.number_of_problems
                 and study_plan.number_of_problems
                 == study_plan.expected_number_of_problems
             ):
@@ -338,6 +340,14 @@ class LeetCode:
 
         if study_plan_data is None or "name" not in study_plan_data:
             raise Exception("Study plan not found")
+
+        # Stop before the insert: LeetCode sends no groups for such a plan, so its total
+        # is 0 here and would replace the total saved by a run that had access.
+        if study_plan_data.get("premiumOnly") and not study_plan_data["planSubGroups"]:
+            raise Exception(
+                f"Study plan {study_plan_data['name']} is locked. LeetCode marks the whole plan"
+                " premium-only and lists none of its problems, so this run saved nothing."
+            )
 
         study_plan = StudyPlan(
             name=study_plan_data["name"],
