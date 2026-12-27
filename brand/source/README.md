@@ -21,5 +21,5 @@ The windows leave out the lettering the scraper prints first, its author line, a
 its lines about official solutions. The study plan window shows selected opening
 lines, the last six whole lines about fetched or added problems, and the summary.
 
-The Geist and Geist Mono fonts in `assets/` are under the SIL Open Font License, in
-`assets/OFL.txt`.
+The Geist Mono and Libre Franklin fonts in `assets/` are under the SIL Open Font License, in
+`assets/OFL.txt` and `assets/LibreFranklin-OFL.txt`.
